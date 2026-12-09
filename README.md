@@ -20,9 +20,50 @@ npm install
 nano .env 
 ```
 
-Tidak ada dependency — cukup Node 18+.
+`epsilon.js` tanpa dependency — cukup Node 18+. `npm install` di atas hanya untuk `get-initdata.js` (paket `telegram`).
 
 ## Ambil initData
+
+### Cara otomatis — `get-initdata.js` (login nomor + OTP)
+
+1. Ambil `api_id` + `api_hash` di `https://my.telegram.org` → **API development tools**
+2. Isi `.env`:
+
+```ini
+TG_API_ID=1234567
+TG_API_HASH=0123456789abcdef0123456789abcdef
+TG_BOT=Epsiloncrypto_bot
+```
+
+3. Ambil initData sekaligus tulis ke `.env`:
+
+```bash
+node get-initdata.js init --env
+```
+
+Alurnya: nomor Telegram → OTP dari aplikasi → (password 2FA kalau ada) → script memanggil
+`messages.requestWebView` ke bot, membaca `tgWebAppData` dari URL yang dikembalikan, lalu
+menulis `INIT_DATA=` ke `.env`. Sesi disimpan di `tg-session.txt` (mode 600) sehingga
+pemanggilan berikutnya tidak minta OTP lagi.
+
+```bash
+node get-initdata.js init --json          # keluaran JSON (akun, auth_date, hash, initData)
+node get-initdata.js init --out id.txt    # simpan initData ke file
+node get-initdata.js init --quiet > id.txt  # mode pipe: hanya baris initData
+node get-initdata.js me                   # cek sesi tersimpan
+node get-initdata.js logout               # cabut sesi + hapus file sesi
+node get-initdata.js self-test            # uji parser & penulisan .env, tanpa jaringan
+```
+
+`tg-session.txt` setara login penuh akun Telegram — jangan dibagikan, dan pakai `logout`
+kalau sudah tidak dipakai.
+
+**Bot lain:** script ini tidak terikat Epsilon. Ganti bot dengan `--bot <username>` (atau `TG_BOT`
+di `.env`). Syaratnya bot itu punya Mini App aktif dan akunmu sudah pernah membuka app-nya.
+Kalau bot tidak punya menu button, sebut URL web app-nya langsung: `--url https://…`; kalau
+link-nya memakai `?startapp=`, tambahkan `--start-param <nilai>`.
+
+### Cara manual — DevTools
 
 1. Buka `https://web.telegram.org/k/` (Telegram Web), login
 2. Jalankan bot **@Epsiloncrypto_bot** → **Epsilon**
